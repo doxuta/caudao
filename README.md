@@ -98,7 +98,7 @@ A broad prefix prices every model it matches, so keep it at the highest of their
 rates: `claude-opus` covers Claude Opus 4.1 at $15 / $75, still served on some
 cloud platforms. Give the models you run their own narrower entry (Claude Opus 5.5
 at $4 / $20, pricing page fetched 2026-11-18). `caudao init` writes that shape for
-Opus 5.5, Sonnet 5 and 5.5, and Haiku 5.5.
+Opus 5.5, Sonnet 5, Sonnet 5.5 and Haiku 5.5 (rates re-read 2026-12-06).
 
 `daily_per_model_usd` keys are model-name prefixes, and each prefix is one
 shared ceiling: with `"claude-opus": 15.0`, `claude-opus-4-1` and
@@ -107,7 +107,7 @@ prefix owns a model, so a narrower entry such as `"claude-opus-5": 5.0` is its
 own pool. Models matching no prefix are held only by `daily_total_usd`.
 
 Cache tokens are billed too (1.25× input for 5-minute cache writes, 2× for
-1-hour writes, 0.1× for reads; `cache_write_mult`, `cache_write_1h_mult` and
+1-hour writes, 0.1× for reads, 0.05× on Opus 5.5 and Sonnet 5.5; `cache_write_mult`, `cache_write_1h_mult` and
 `cache_read_mult` override them per model), and so is each web search ($10 per
 1,000, `web_search_per_1k` per model).
 
@@ -263,6 +263,23 @@ and only in `message_delta`, fast mode, US-only inference, the long-prompt tier 
 the `cache_write_1h_mult` override on both tiers; each of the first eight was short
 on v0.3.5. No live call: the multiplier is the published one, and where the split
 sits in a real stream was not captured.
+
+**`caudao init` over-charged Sonnet 5.5 cache reads 2×.** The pricing page bills
+cache hits on Claude Opus 5.5 and Sonnet 5.5 at 0.05x the input price, every other
+current model at 0.1x (fetched 2026-12-06). Until v0.5.3 the config `caudao init`
+writes priced `claude-sonnet-5-5` through its `claude-sonnet-5` entry, at the default
+0.1x: $0.20 per million cache-read tokens instead of $0.10. This errs the safe way,
+the breaker opens early rather than late, but cache reads are most of an agent's
+prompt: a reply of 3,000 input, 50,000 cache-read and 800 output tokens was charged
+$0.024 instead of $0.019, 26% over, so a $10 Sonnet 5.5 cap stopped the agent near
+$7.9 of real spend. v0.5.3 gives `claude-sonnet-5-5` its own entry with
+`"cache_read_mult": 0.05`. `TestExampleConfigIsValid` now checks the cache-read price
+per MTok of every model `init` names (Opus 5.5 $0.20, Sonnet 5 $0.20, Sonnet 5.5
+$0.10, Haiku 5.5 $0.01, and $0.05 on its long-prompt tier); on v0.5.2 only Sonnet 5.5
+failed. A config written by an older `caudao init` is not rewritten: add the entry by
+hand. Claude Opus 5 ($5 / $25) still falls under the broad `claude-opus` entry at
+$15 / $75, by design: give it its own entry if you run it. Sonnet 5's $2 / $10 is
+now its standard price, not an introductory one (same page).
 
 **A restart from another directory refilled the budget.** `caudao init` writes
 `"ledger_path": "caudao-ledger.json"`, and until v0.4.0 that path was read from the

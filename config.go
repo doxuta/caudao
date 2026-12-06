@@ -162,6 +162,7 @@ const ExampleConfig = `{
     },
     "claude-sonnet": { "input_per_mtok": 3.0, "output_per_mtok": 15.0 },
     "claude-sonnet-5": { "input_per_mtok": 2.0, "output_per_mtok": 10.0 },
+    "claude-sonnet-5-5": { "input_per_mtok": 2.0, "output_per_mtok": 10.0, "cache_read_mult": 0.05 },
     "claude-haiku": { "input_per_mtok": 1.0, "output_per_mtok": 5.0 },
     "claude-haiku-5-5": {
       "input_per_mtok": 0.10, "output_per_mtok": 0.50,
