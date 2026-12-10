@@ -125,21 +125,33 @@ func TestExampleConfigIsValid(t *testing.T) {
 			t.Errorf("%s priced %g / %g, below the published %g / %g", model, p.InputPerMTok, p.OutputPerMTok, want[0], want[1])
 		}
 	}
-	// Cache hits per MTok (pricing page, 2026-12-06): Opus 5.5 and Sonnet 5.5
-	// are 0.05x their input price, the others 0.1x. Exact for the models init
-	// gives their own entry; the broad prefixes over-price on purpose.
-	for model, want := range map[string]float64{
-		"claude-opus-5-5": 0.20, "claude-sonnet-5": 0.20, "claude-sonnet-5-5": 0.10, "claude-haiku-5-5": 0.01,
-	} {
-		p, _ := c.Prices.Lookup(model)
-		if got := p.InputPerMTok * p.cacheRead(); math.Abs(got-want) > 1e-9 {
-			t.Errorf("%s cache reads priced %g / MTok, published %g", model, got, want)
-		}
-	}
 	if p, _ := c.Prices.Lookup("claude-haiku-5-5"); math.Abs(p.Cost(Usage{CacheReadTokens: 1_000_000})-0.05) > 1e-9 {
 		t.Error("claude-haiku-5-5 long-prompt cache reads are not the published $0.05 / MTok")
 	}
-	if p, _ := c.Prices.Lookup("claude-opus-5-5"); p.Fast == nil || p.Fast.InputPerMTok < 8 || p.Fast.OutputPerMTok < 40 {
-		t.Error("the example under-prices Opus 5.5 fast mode ($8 / $40)")
+	// Exact rates for every model init gives its own entry (pricing page,
+	// re-read 2026-12-10): standard, cache hits (0.05x on Opus 5.5 and
+	// Sonnet 5.5, 0.1x otherwise), and fast mode where offered. A broad prefix
+	// standing in for one of these over-charges it, and the breaker then stops
+	// the agent early.
+	for model, want := range map[string]struct{ in, out, cache, fastIn, fastOut float64 }{
+		"claude-opus-5":     {5, 25, 0.50, 10, 50},
+		"claude-opus-5-5":   {4, 20, 0.20, 8, 40},
+		"claude-sonnet-5":   {2, 10, 0.20, 0, 0},
+		"claude-sonnet-5-5": {2, 10, 0.10, 0, 0},
+		"claude-haiku-5-5":  {0.1, 0.5, 0.01, 0, 0},
+	} {
+		p, _ := c.Prices.Lookup(model)
+		if p.InputPerMTok != want.in || p.OutputPerMTok != want.out {
+			t.Errorf("%s priced %g / %g, published %g / %g", model, p.InputPerMTok, p.OutputPerMTok, want.in, want.out)
+		}
+		if got := p.InputPerMTok * p.cacheRead(); math.Abs(got-want.cache) > 1e-9 {
+			t.Errorf("%s cache reads priced %g / MTok, published %g", model, got, want.cache)
+		}
+		if want.fastIn == 0 {
+			continue
+		}
+		if p.Fast == nil || p.Fast.InputPerMTok != want.fastIn || p.Fast.OutputPerMTok != want.fastOut {
+			t.Errorf("%s fast mode not priced at the published %g / %g", model, want.fastIn, want.fastOut)
+		}
 	}
 }

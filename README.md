@@ -98,7 +98,7 @@ A broad prefix prices every model it matches, so keep it at the highest of their
 rates: `claude-opus` covers Claude Opus 4.1 at $15 / $75, still served on some
 cloud platforms. Give the models you run their own narrower entry (Claude Opus 5.5
 at $4 / $20, pricing page fetched 2026-11-18). `caudao init` writes that shape for
-Opus 5.5, Sonnet 5, Sonnet 5.5 and Haiku 5.5 (rates re-read 2026-12-06).
+Opus 5, Opus 5.5, Sonnet 5, Sonnet 5.5 and Haiku 5.5 (rates re-read 2026-12-10).
 
 `daily_per_model_usd` keys are model-name prefixes, and each prefix is one
 shared ceiling: with `"claude-opus": 15.0`, `claude-opus-4-1` and
@@ -277,9 +277,23 @@ $7.9 of real spend. v0.5.3 gives `claude-sonnet-5-5` its own entry with
 per MTok of every model `init` names (Opus 5.5 $0.20, Sonnet 5 $0.20, Sonnet 5.5
 $0.10, Haiku 5.5 $0.01, and $0.05 on its long-prompt tier); on v0.5.2 only Sonnet 5.5
 failed. A config written by an older `caudao init` is not rewritten: add the entry by
-hand. Claude Opus 5 ($5 / $25) still falls under the broad `claude-opus` entry at
-$15 / $75, by design: give it its own entry if you run it. Sonnet 5's $2 / $10 is
-now its standard price, not an introductory one (same page).
+hand. Sonnet 5's $2 / $10 is now its standard price, not an introductory one (same
+page).
+
+**`caudao init` over-charged Claude Opus 5 3×.** Opus 5 (`claude-opus-5`, active,
+retirement not before 2027-07-24) costs $5 / $25 per MTok, $0.50 for cache hits and
+$10 / $50 in fast mode (pricing page, re-read 2026-12-10). Until v0.5.4 the config
+`caudao init` writes had no entry for it, so the broad `claude-opus` entry priced it
+at $15 / $75, $1.50 for cache hits and $15 / $75 fast: every Opus 5 request was
+charged 3× standard and 1.5× fast, and the $15 `claude-opus` pool stopped an Opus 5
+agent after $5 of real spend. Safe direction, but no longer an Opus 4.1 safety margin:
+Opus 5 is a current model. v0.5.4 adds a `claude-opus-5` entry with its own fast
+price (without one, fast requests on it would be refused: a price with no `fast` is
+fail-closed). `TestExampleConfigIsValid` now checks the exact standard, cache-hit and
+fast rates of every model `init` names; on v0.5.3 it failed on exactly three lines,
+all Opus 5. Trade-off: an Opus model `claude-opus-5-*` released later, with no entry
+of its own, is now priced at Opus 5's $5 / $25 rather than $15 / $75; Opus 5.5 keeps
+its own entry. Older `init` configs are not rewritten: add the entry by hand.
 
 **A restart from another directory refilled the budget.** `caudao init` writes
 `"ledger_path": "caudao-ledger.json"`, and until v0.4.0 that path was read from the
