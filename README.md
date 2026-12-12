@@ -95,10 +95,13 @@ suspicious of unknown models is caudao's):
 ```
 
 A broad prefix prices every model it matches, so keep it at the highest of their
-rates: `claude-opus` covers Claude Opus 4.1 at $15 / $75, still served on some
-cloud platforms. Give the models you run their own narrower entry (Claude Opus 5.5
-at $4 / $20, pricing page fetched 2026-11-18). `caudao init` writes that shape for
-Opus 5, Opus 5.5, Sonnet 5, Sonnet 5.5 and Haiku 5.5 (rates re-read 2026-12-10).
+rates: `claude-opus` covers Claude Opus 4 and 4.1 at $15 / $75, retired on the Claude
+API but still served on some cloud platforms. Give the models you run their own
+narrower entry (Claude Opus 5.5 at $4 / $20, pricing page fetched 2026-11-18).
+`caudao init` writes that shape for Opus 4.5, 4.6, 4.7, 4.8, 5 and 5.5, Sonnet 5,
+Sonnet 5.5 and Haiku 5.5 (rates re-read 2026-12-12). Never key a shared
+`claude-opus-4-` entry: it also matches `claude-opus-4-20250514` and
+`claude-opus-4-1-…`, and would under-charge them.
 
 `daily_per_model_usd` keys are model-name prefixes, and each prefix is one
 shared ceiling: with `"claude-opus": 15.0`, `claude-opus-4-1` and
@@ -295,6 +298,21 @@ all Opus 5. Trade-off: an Opus model `claude-opus-5-*` released later, with no e
 of its own, is now priced at Opus 5's $5 / $25 rather than $15 / $75; Opus 5.5 keeps
 its own entry. Older `init` configs are not rewritten: add the entry by hand.
 
+**`caudao init` over-charged Claude Opus 4.5 to 4.8 3× too.** Opus 4.6, 4.7 and 4.8
+are active and Opus 4.5 is deprecated (retiring 2027-01-22); all four cost $5 / $25
+per MTok and $0.50 for cache hits (pricing and deprecations pages, re-read
+2026-12-12). Up to v0.5.4 they fell under the broad `claude-opus` entry at
+$15 / $75. v0.5.5 gives each its own entry; on v0.5.4 the stricter
+`TestExampleConfigIsValid` failed on 9 lines, all four models. Opus 4.6's entry
+carries a `fast` tier at the same $5 / $25: Opus 4.6 has no fast mode, and the
+fast-mode page says a fast-flagged request to it runs and bills at standard speed
+(`usage.speed: "standard"`), so refusing it locally would break a request the API
+serves. Opus 4.5, 4.7 and 4.8 have no `fast` tier, so caudao refuses a fast request
+on them with a 400 before it leaves, as the API would. Prices are not pools: these
+models still share the $15 `claude-opus` daily pool, which now buys them 3× more
+work. The dated IDs Opus 4 and 4.1 still resolve to `claude-opus` at $15 / $75, and
+the test checks they are not under-charged.
+
 **A restart from another directory refilled the budget.** `caudao init` writes
 `"ledger_path": "caudao-ledger.json"`, and until v0.4.0 that path was read from the
 working directory, not the config's. The same command, `caudao serve -config
@@ -378,9 +396,10 @@ retries after its cut. The TypeScript and Go SDKs have the same retry rule (408,
   The pricing page counts "all of its input tokens"; caudao applies that to the
   cumulative input a server tool reports, the higher of the two readings. A
   request whose prompt crosses 100,000 only that way was not observed live.
-- **Fast mode is read from the request, not from `usage.speed`.** Claude Opus 4.6
-  can accept `"speed": "fast"` and run at standard speed; caudao then charges the
-  fast rate, too much, on the safe side. Microsoft Foundry's fast deployments use
+- **Fast mode is read from the request, not from `usage.speed`.** A model that
+  accepts `"speed": "fast"` and runs at standard speed (Claude Opus 4.6 does) is
+  charged its `fast` tier. `caudao init` sets Opus 4.6's to its standard rate; a
+  hand-written entry with a higher `fast` tier charges too much, on the safe side. Microsoft Foundry's fast deployments use
   their own model IDs ending in `-fast` and send no `speed`: give them their own
   prefix entry at the fast rate.
 - **A workspace that defaults to US-only inference is not seen.** caudao reads

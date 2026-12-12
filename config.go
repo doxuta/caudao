@@ -156,6 +156,13 @@ const ExampleConfig = `{
       "input_per_mtok": 15.0, "output_per_mtok": 75.0,
       "fast": { "input_per_mtok": 15.0, "output_per_mtok": 75.0 }
     },
+    "claude-opus-4-5": { "input_per_mtok": 5.0, "output_per_mtok": 25.0 },
+    "claude-opus-4-6": {
+      "input_per_mtok": 5.0, "output_per_mtok": 25.0,
+      "fast": { "input_per_mtok": 5.0, "output_per_mtok": 25.0 }
+    },
+    "claude-opus-4-7": { "input_per_mtok": 5.0, "output_per_mtok": 25.0 },
+    "claude-opus-4-8": { "input_per_mtok": 5.0, "output_per_mtok": 25.0 },
     "claude-opus-5": {
       "input_per_mtok": 5.0, "output_per_mtok": 25.0,
       "fast": { "input_per_mtok": 10.0, "output_per_mtok": 50.0 }

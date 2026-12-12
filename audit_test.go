@@ -116,7 +116,7 @@ func TestExampleConfigIsValid(t *testing.T) {
 	// Published rates (pricing page, 2026-11-18, re-read 2026-12-06): a broad prefix must not
 	// under-price an older, dearer model it still matches.
 	for model, want := range map[string][2]float64{
-		"claude-opus-4-1": {15, 75}, "claude-opus-4-8": {5, 25}, "claude-opus-5-5": {4, 20},
+		"claude-opus-4-20250514": {15, 75}, "claude-opus-4-1-20250805": {15, 75}, "claude-opus-5-5": {4, 20},
 		"claude-sonnet-4-6": {3, 15}, "claude-sonnet-5": {2, 10}, "claude-sonnet-5-5": {2, 10},
 		"claude-haiku-4-5": {1, 5}, "claude-haiku-5-5": {0.1, 0.5},
 	} {
@@ -129,16 +129,23 @@ func TestExampleConfigIsValid(t *testing.T) {
 		t.Error("claude-haiku-5-5 long-prompt cache reads are not the published $0.05 / MTok")
 	}
 	// Exact rates for every model init gives its own entry (pricing page,
-	// re-read 2026-12-10): standard, cache hits (0.05x on Opus 5.5 and
+	// re-read 2026-12-12): standard, cache hits (0.05x on Opus 5.5 and
 	// Sonnet 5.5, 0.1x otherwise), and fast mode where offered. A broad prefix
 	// standing in for one of these over-charges it, and the breaker then stops
-	// the agent early.
+	// the agent early. Opus 4.6 has no fast mode: a fast-flagged request runs
+	// and bills at standard speed (fast-mode page), so its fast tier is 5 / 25.
+	// Opus 4.5 is deprecated, retiring 2027-01-22; the dated ID resolves
+	// through the prefix.
 	for model, want := range map[string]struct{ in, out, cache, fastIn, fastOut float64 }{
-		"claude-opus-5":     {5, 25, 0.50, 10, 50},
-		"claude-opus-5-5":   {4, 20, 0.20, 8, 40},
-		"claude-sonnet-5":   {2, 10, 0.20, 0, 0},
-		"claude-sonnet-5-5": {2, 10, 0.10, 0, 0},
-		"claude-haiku-5-5":  {0.1, 0.5, 0.01, 0, 0},
+		"claude-opus-4-5-20251101": {5, 25, 0.50, 0, 0},
+		"claude-opus-4-6":          {5, 25, 0.50, 5, 25},
+		"claude-opus-4-7":          {5, 25, 0.50, 0, 0},
+		"claude-opus-4-8":          {5, 25, 0.50, 0, 0},
+		"claude-opus-5":            {5, 25, 0.50, 10, 50},
+		"claude-opus-5-5":          {4, 20, 0.20, 8, 40},
+		"claude-sonnet-5":          {2, 10, 0.20, 0, 0},
+		"claude-sonnet-5-5":        {2, 10, 0.10, 0, 0},
+		"claude-haiku-5-5":         {0.1, 0.5, 0.01, 0, 0},
 	} {
 		p, _ := c.Prices.Lookup(model)
 		if p.InputPerMTok != want.in || p.OutputPerMTok != want.out {
@@ -152,6 +159,12 @@ func TestExampleConfigIsValid(t *testing.T) {
 		}
 		if p.Fast == nil || p.Fast.InputPerMTok != want.fastIn || p.Fast.OutputPerMTok != want.fastOut {
 			t.Errorf("%s fast mode not priced at the published %g / %g", model, want.fastIn, want.fastOut)
+		}
+	}
+	// No fast mode on these: the API rejects a fast request, so caudao refuses it too.
+	for _, model := range []string{"claude-opus-4-5", "claude-opus-4-7", "claude-opus-4-8"} {
+		if p, _ := c.Prices.Lookup(model); p.Fast != nil {
+			t.Errorf("%s has a fast tier; the model has no fast mode", model)
 		}
 	}
 }
