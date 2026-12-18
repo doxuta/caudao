@@ -354,6 +354,22 @@ v0.5.0), with caudao's own status, a missing config, an unwritable ledger direct
 and `init` over an edited `caudao.json` as controls. These subprocess runs are not
 counted by `go test -coverprofile`.
 
+**Two fail-closed promises had no test until 2026-12-18.** Deliberately broken
+copies of the code (mutants), each run against the full suite: making a failed
+mid-run ledger write return "not tripped" (`Proxy.account`), or deleting the
+GET or `count_tokens` passthrough, left every test green. `failclosed_test.go`
+now pins both. It opens a writable ledger and then makes its directory read-only,
+so every write fails. A `message_start` that reports twice the cap is still cut
+before any delta, the next request gets a 402, and the file on disk still says
+$0. That proves the failed-write path is the one that ran. With the budget
+exhausted, the routing table answers 9 requests: GETs and `count_tokens` reach
+upstream, and `POST /v1/messages` gets a 402. `/v1/messages/`,
+`/v1/messages/batches`, `/v1/complete`, PUT and DELETE get a 403 and never
+reach upstream. The ledger does not move. Run against these tests, 6 mutants
+fail: the three above, `count_tokens` widened to any `/v1/messages/` path, every
+non-POST method passed through, and `Ledger.Add` persisting before it updates
+memory. Behaviour is unchanged, so there is no release.
+
 **At the cap the agent stops, and is told why.** Until v0.3.0 a budget refusal was a
 429. The breaker stays open until midnight, so every retry was wasted. Measured
 2026-11-06, Claude Code 2.1.312 and `anthropic` 2.6.0 for Python, against a local
