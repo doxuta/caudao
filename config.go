@@ -1,8 +1,10 @@
 package caudao
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -35,9 +37,18 @@ func LoadConfig(path string) (*Config, error) {
 	if err != nil {
 		return nil, err
 	}
+	// A field caudao does not know is a typo, not a comment: dropped in
+	// silence, "long_promt" billed Haiku 5.5's long prompts 5x under and
+	// "daily_per_model" removed every per-model ceiling.
 	var c Config
-	if err := json.Unmarshal(b, &c); err != nil {
+	dec := json.NewDecoder(bytes.NewReader(b))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&c); err != nil {
 		return nil, fmt.Errorf("caudao: parse %s: %w", path, err)
+	}
+	// Unmarshal refused trailing data; Decode stops after the first value.
+	if _, err := dec.Token(); err != io.EOF {
+		return nil, fmt.Errorf("caudao: parse %s: data after the config object", path)
 	}
 	if err := c.Validate(); err != nil {
 		return nil, err
@@ -99,6 +110,23 @@ func (c *Config) Validate() error {
 				return fmt.Errorf("caudao: price entry %q has a bad long_prompt: it needs long_prompt_over_tokens > 0 "+
 					"and rates no lower than the base price (fail-closed)", prefix)
 			}
+		}
+	}
+	// A priced model's own name starts with a price prefix, so a pool can
+	// govern it only when the pool and some price prefix are one a prefix of
+	// the other. Any other pool is a typo that leaves those models on the
+	// total alone.
+	for pool := range c.DailyPerModelUSD {
+		reachable := false
+		for _, prefix := range c.Prices.Prefixes() {
+			if hasPrefix(pool, prefix) || hasPrefix(prefix, pool) {
+				reachable = true
+				break
+			}
+		}
+		if !reachable {
+			return fmt.Errorf("caudao: daily_per_model_usd pool %q matches no price prefix, "+
+				"so no request can spend from it (fail-closed)", pool)
 		}
 	}
 	return nil
