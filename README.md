@@ -109,6 +109,12 @@ shared ceiling: with `"claude-opus": 15.0`, `claude-opus-4-1` and
 prefix owns a model, so a narrower entry such as `"claude-opus-5": 5.0` is its
 own pool. Models matching no prefix are held only by `daily_total_usd`.
 
+A name caudao does not know stops `serve` (since v0.6.0): a misspelled field
+(`json: unknown field "long_promt"`), and a `daily_per_model_usd` pool that no
+priced model can fall in, because it is neither a prefix of a price prefix nor
+extended by one (`pool "claude-opsu" matches no price prefix`). JSON has no
+comments; a `"_note"` key is refused too.
+
 Cache tokens are billed too (1.25× input for 5-minute cache writes, 2× for
 1-hour writes, 0.1× for reads, 0.05× on Opus 5.5 and Sonnet 5.5; `cache_write_mult`, `cache_write_1h_mult` and
 `cache_read_mult` override them per model), and so is each web search ($10 per
@@ -386,6 +392,21 @@ from start to finish. The run before the fix (2026-11-05) spent 137 seconds in 4
 retries after its cut. The TypeScript and Go SDKs have the same retry rule (408, 409,
 429, every 5xx) in their source; only Python was run.
 
+**A misspelled config name switched a limit off in silence.** Until v0.5.5
+`LoadConfig` used `json.Unmarshal`, which drops a key it does not know, and
+`ModelScope` never asks whether a pool can be reached. Three configs that loaded
+without a word on v0.5.5 (`config_silent_test.go`, 3 of 3 red before the fix):
+`"long_promt"` under `claude-haiku-5-5` priced a 200,000-token prompt at $0.02
+instead of $0.10, 5x under; `"daily_per_model"` removed every per-model ceiling;
+`"daily_per_model_usd": {"claude-opsu": 5}` left Opus on the $25 total instead of
+the $5 the user wrote. v0.6.0 decodes with `DisallowUnknownFields` and refuses an
+unreachable pool at startup; the example config, a pool narrower than its price
+prefix (`claude-opus-5-5` under `claude-opus`) and one wider (`claude-`) still
+load. Mutation pass, the fix committed first: no `DisallowUnknownFields`, no pool
+check, the prefix relation in one direction only, and no refusal of data after the
+object (which `Unmarshal` refused and a `Decoder` does not) each turn a test red.
+**Upgrading:** a config with a comment key or a stale field now exits 1 and names it.
+
 **What still fails.**
 
 - **Hidden thinking is invisible until the end.** `thinking_delta` carried 0 bytes
@@ -435,6 +456,9 @@ retries after its cut. The TypeScript and Go SDKs have the same retry rule (408,
 - **The cap in the message is rounded to cents**, so a $0.004 test cap reads `$0.00`.
 - **A 502 is still retried, on purpose.** A reply caudao cannot read is charged and
   answered 502, so a retrying client walks the ledger to the cap and then gets the 402.
+- **A reachable pool can still be the wrong one.** The startup check knows the
+  price table, not your traffic: `"claude-opus-9": 5` under a `claude-opus` price
+  loads, and governs nothing until such a model exists.
 - One live cut is one live cut. The numbers above are the test server's.
 
 ## What it is not
