@@ -166,7 +166,13 @@ func usage() {
 
 func die(err error) {
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "caudao:", err)
+		// The library's errors already start with "caudao: "; add it only
+		// to the ones that do not (os, net, encoding/json).
+		msg := err.Error()
+		if !strings.HasPrefix(msg, "caudao: ") {
+			msg = "caudao: " + msg
+		}
+		fmt.Fprintln(os.Stderr, msg)
 		os.Exit(1)
 	}
 }

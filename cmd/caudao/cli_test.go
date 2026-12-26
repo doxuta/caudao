@@ -176,3 +176,27 @@ func writeConfig(t *testing.T, dir, body string) {
 		t.Fatal(err)
 	}
 }
+
+// Every error line starts with exactly one "caudao: ". The library's own
+// errors already carry that prefix and die used to add a second one
+// ("caudao: caudao: pool ..."); errors from the standard library carry none
+// and must still get it.
+func TestErrorsCarryOnePrefix(t *testing.T) {
+	cases := map[string]string{
+		"library error":  `{"upstream":"http://127.0.0.1:1","daily_total_usd":25,"daily_per_model_usd":{"claude-opsu":5},"prices":{"claude-opus":{"input_per_mtok":1,"output_per_mtok":1}}}`,
+		"stdlib error":   "",
+		"trailing value": `{"upstream":"http://127.0.0.1:1","daily_total_usd":5,"prices":{"m":{"input_per_mtok":1,"output_per_mtok":1}}} {}`,
+	}
+	for name, body := range cases {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			if body != "" {
+				writeConfig(t, dir, body)
+			}
+			_, stderr, exit := run(t, dir, "serve", "-config", "caudao.json", "-listen", "127.0.0.1:0")
+			if exit != 1 || !strings.HasPrefix(stderr, "caudao: ") || strings.Count(stderr, "caudao:") != 1 {
+				t.Fatalf("exit %d, stderr %q: want exit 1 and exactly one leading \"caudao: \"", exit, stderr)
+			}
+		})
+	}
+}
