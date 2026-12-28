@@ -98,8 +98,8 @@ A broad prefix prices every model it matches, so keep it at the highest of their
 rates: `claude-opus` covers Claude Opus 4 and 4.1 at $15 / $75, retired on the Claude
 API but still served on some cloud platforms. Give the models you run their own
 narrower entry (Claude Opus 5.5 at $4 / $20, pricing page fetched 2026-11-18).
-`caudao init` writes that shape for Opus 4.5, 4.6, 4.7, 4.8, 5 and 5.5, Sonnet 5,
-Sonnet 5.5 and Haiku 5.5 (rates re-read 2026-12-12). Never key a shared
+`caudao init` writes that shape for Opus 4.5, 4.6, 4.7, 4.8, 5, 5.5 and 5.6, Sonnet 5,
+5.5 and 5.6, and Haiku 5.5 (rates re-read 2026-12-28). Never key a shared
 `claude-opus-4-` entry: it also matches `claude-opus-4-20250514` and
 `claude-opus-4-1-…`, and would under-charge them.
 
@@ -116,7 +116,7 @@ extended by one (`pool "claude-opsu" matches no price prefix`). JSON has no
 comments; a `"_note"` key is refused too.
 
 Cache tokens are billed too (1.25× input for 5-minute cache writes, 2× for
-1-hour writes, 0.1× for reads, 0.05× on Opus 5.5 and Sonnet 5.5; `cache_write_mult`, `cache_write_1h_mult` and
+1-hour writes, 0.1× for reads, 0.05× on Opus 5.5 / 5.6 and Sonnet 5.5 / 5.6; `cache_write_mult`, `cache_write_1h_mult` and
 `cache_read_mult` override them per model), and so is each web search ($10 per
 1,000, `web_search_per_1k` per model).
 
@@ -302,7 +302,29 @@ fail-closed). `TestExampleConfigIsValid` now checks the exact standard, cache-hi
 fast rates of every model `init` names; on v0.5.3 it failed on exactly three lines,
 all Opus 5. Trade-off: an Opus model `claude-opus-5-*` released later, with no entry
 of its own, is now priced at Opus 5's $5 / $25 rather than $15 / $75; Opus 5.5 keeps
-its own entry. Older `init` configs are not rewritten: add the entry by hand.
+its own entry. Older `init` configs are not rewritten: add the entry by hand. That
+trade-off came due on 2026-12-21 (next finding).
+
+**The new default models were priced by an older model's entry for a week.** On
+2026-12-21 Claude Code 2.1.354 made Claude Opus 5.6 and Sonnet 5.6 its default Opus
+and Sonnet. Published (pricing and fast-mode pages, read 2026-12-28): Opus 5.6
+$4 / $20 per MTok, Sonnet 5.6 $2 / $10, cache hits 0.05x on both, and no fast mode
+for Opus 5.6 on the Claude API (only on Google Cloud). Up to v0.6.1 the config
+`caudao init` writes had no entry for either, so the longest prefix priced them:
+`claude-opus-5-6` as `claude-opus-5` ($5 / $25, cache hits 0.1x, a $10 / $50 fast
+tier) and `claude-sonnet-5-6` as `claude-sonnet-5` (cache hits 0.1x). A reply of
+3,000 input, 50,000 cache-read and 800 output tokens was charged $0.060 instead of
+$0.038 on Opus 5.6 (58% over) and $0.024 instead of $0.019 on Sonnet 5.6 (26% over),
+so the $15 `claude-opus` pool stopped an Opus 5.6 agent near $9.50 of real spend.
+Safe direction again, and a fast request on Opus 5.6 passed through with a fast price
+the API does not offer. v0.6.2 gives both models their own entry; Opus 5.6 has no
+`fast` tier, so caudao refuses a fast request on it before it leaves. On v0.6.1
+`TestExampleConfigIsValid` failed on 4 lines, all 5.6; the mutation pass (cache-hit
+multiplier dropped on Opus 5.6, the Sonnet 5.6 entry removed, a fast tier added to
+Opus 5.6) turned it red 3 of 3. The lesson is in the table's shape, not this patch: a
+prefix stands in for every model released after the last re-read, so re-read the
+pricing page on each model launch. Older `init` configs are not rewritten: add the two
+entries by hand.
 
 **`caudao init` over-charged Claude Opus 4.5 to 4.8 3× too.** Opus 4.6, 4.7 and 4.8
 are active and Opus 4.5 is deprecated (retiring 2027-01-22); all four cost $5 / $25
