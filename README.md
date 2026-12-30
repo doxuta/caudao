@@ -99,7 +99,7 @@ rates: `claude-opus` covers Claude Opus 4 and 4.1 at $15 / $75, retired on the C
 API but still served on some cloud platforms. Give the models you run their own
 narrower entry (Claude Opus 5.5 at $4 / $20, pricing page fetched 2026-11-18).
 `caudao init` writes that shape for Opus 4.5, 4.6, 4.7, 4.8, 5, 5.5 and 5.6, Sonnet 5,
-5.5 and 5.6, and Haiku 5.5 (rates re-read 2026-12-28). Never key a shared
+5.5 and 5.6, Haiku 5.5, and Fable and Mythos 5, 5.1 and 5.2 (rates re-read 2026-12-30). Never key a shared
 `claude-opus-4-` entry: it also matches `claude-opus-4-20250514` and
 `claude-opus-4-1-…`, and would under-charge them.
 
@@ -116,7 +116,7 @@ extended by one (`pool "claude-opsu" matches no price prefix`). JSON has no
 comments; a `"_note"` key is refused too.
 
 Cache tokens are billed too (1.25× input for 5-minute cache writes, 2× for
-1-hour writes, 0.1× for reads, 0.05× on Opus 5.5 / 5.6 and Sonnet 5.5 / 5.6; `cache_write_mult`, `cache_write_1h_mult` and
+1-hour writes, 0.1× for reads, 0.05× on Opus 5.5 / 5.6 and Sonnet 5.5 / 5.6, 0.025× on Fable and Mythos 5.1 / 5.2; `cache_write_mult`, `cache_write_1h_mult` and
 `cache_read_mult` override them per model), and so is each web search ($10 per
 1,000, `web_search_per_1k` per model).
 
@@ -325,6 +325,23 @@ Opus 5.6) turned it red 3 of 3. The lesson is in the table's shape, not this pat
 prefix stands in for every model released after the last re-read, so re-read the
 pricing page on each model launch. Older `init` configs are not rewritten: add the two
 entries by hand.
+
+**`caudao init` refused every Fable and Mythos model.** The pricing page lists Claude
+Fable 5.2 and Mythos 5.2 at $8 / $40 per MTok, cache hits 0.025x ($0.20), fast mode
+$16 / $80; Fable and Mythos 5.1 at $10 / $50, cache hits 0.025x; Fable and Mythos 5 at
+$10 / $50, cache hits 0.1x; fast mode only on 5.2 (pricing page, read 2026-12-30; all
+six Active on the deprecations page). Up to v0.6.2 the config `caudao init` writes had
+no prefix that matches `claude-fable-*` or `claude-mythos-*`, so caudao answered every
+request to them with `caudao_unpriced_model` before it left: fail-closed, but a Fable
+agent behind caudao could not run at all. Checked end to end against `caudao mock` on
+2026-12-30: the v0.6.2 binary refused a `claude-fable-5-2` request, the v0.6.3 binary
+passed it through and metered it. v0.6.3 gives all six models their own entry, with a
+`fast` tier only on 5.2, so a fast request on 5 or 5.1 is still refused. On v0.6.2
+`TestExampleConfigIsValid` failed on 14 lines, all Fable or Mythos; the mutation pass
+(cache-hit multiplier dropped on Fable 5.2, the Mythos 5.1 entry removed, a fast tier
+added to Fable 5.1) turned it red 3 of 3. They are in no `daily_per_model_usd` pool, so
+only `daily_total_usd` holds them: add a `"claude-fable"` pool if you want a narrower
+ceiling. Older `init` configs are not rewritten: add the entries by hand.
 
 **`caudao init` over-charged Claude Opus 4.5 to 4.8 3× too.** Opus 4.6, 4.7 and 4.8
 are active and Opus 4.5 is deprecated (retiring 2027-01-22); all four cost $5 / $25
