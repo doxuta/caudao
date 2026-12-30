@@ -148,6 +148,15 @@ func TestExampleConfigIsValid(t *testing.T) {
 		"claude-sonnet-5-5":        {2, 10, 0.10, 0, 0},
 		"claude-sonnet-5-6":        {2, 10, 0.10, 0, 0},
 		"claude-haiku-5-5":         {0.1, 0.5, 0.01, 0, 0},
+		// Fable and Mythos 5.x (pricing page, 2026-12-30): cache hits 0.025x on
+		// 5.1 and 5.2, 0.1x on 5; fast mode only on 5.2. Until v0.6.3 init
+		// priced none of them, so every request to them was refused.
+		"claude-fable-5":    {10, 50, 1, 0, 0},
+		"claude-fable-5-1":  {10, 50, 0.25, 0, 0},
+		"claude-fable-5-2":  {8, 40, 0.20, 16, 80},
+		"claude-mythos-5":   {10, 50, 1, 0, 0},
+		"claude-mythos-5-1": {10, 50, 0.25, 0, 0},
+		"claude-mythos-5-2": {8, 40, 0.20, 16, 80},
 	} {
 		p, _ := c.Prices.Lookup(model)
 		if p.InputPerMTok != want.in || p.OutputPerMTok != want.out {
@@ -167,7 +176,8 @@ func TestExampleConfigIsValid(t *testing.T) {
 	// rather than guess its price. Opus 5.6 has fast mode only on Google Cloud
 	// (fast-mode page, 2026-12-28); without its own entry it fell through to
 	// "claude-opus-5" and its $10 / $50 fast tier.
-	for _, model := range []string{"claude-opus-4-5", "claude-opus-4-7", "claude-opus-4-8", "claude-opus-5-6"} {
+	for _, model := range []string{"claude-opus-4-5", "claude-opus-4-7", "claude-opus-4-8", "claude-opus-5-6",
+		"claude-fable-5", "claude-fable-5-1", "claude-mythos-5", "claude-mythos-5-1"} {
 		if p, _ := c.Prices.Lookup(model); p.Fast != nil {
 			t.Errorf("%s has a fast tier; the model has no fast mode", model)
 		}

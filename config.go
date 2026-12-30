@@ -200,6 +200,18 @@ const ExampleConfig = `{
       "fast": { "input_per_mtok": 8.0, "output_per_mtok": 40.0 }
     },
     "claude-opus-5-6": { "input_per_mtok": 4.0, "output_per_mtok": 20.0, "cache_read_mult": 0.05 },
+    "claude-fable-5": { "input_per_mtok": 10.0, "output_per_mtok": 50.0 },
+    "claude-fable-5-1": { "input_per_mtok": 10.0, "output_per_mtok": 50.0, "cache_read_mult": 0.025 },
+    "claude-fable-5-2": {
+      "input_per_mtok": 8.0, "output_per_mtok": 40.0, "cache_read_mult": 0.025,
+      "fast": { "input_per_mtok": 16.0, "output_per_mtok": 80.0 }
+    },
+    "claude-mythos-5": { "input_per_mtok": 10.0, "output_per_mtok": 50.0 },
+    "claude-mythos-5-1": { "input_per_mtok": 10.0, "output_per_mtok": 50.0, "cache_read_mult": 0.025 },
+    "claude-mythos-5-2": {
+      "input_per_mtok": 8.0, "output_per_mtok": 40.0, "cache_read_mult": 0.025,
+      "fast": { "input_per_mtok": 16.0, "output_per_mtok": 80.0 }
+    },
     "claude-sonnet": { "input_per_mtok": 3.0, "output_per_mtok": 15.0 },
     "claude-sonnet-5": { "input_per_mtok": 2.0, "output_per_mtok": 10.0 },
     "claude-sonnet-5-5": { "input_per_mtok": 2.0, "output_per_mtok": 10.0, "cache_read_mult": 0.05 },
