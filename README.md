@@ -343,6 +343,21 @@ added to Fable 5.1) turned it red 3 of 3. They are in no `daily_per_model_usd` p
 only `daily_total_usd` holds them: add a `"claude-fable"` pool if you want a narrower
 ceiling. Older `init` configs are not rewritten: add the entries by hand.
 
+**Both gaps above went unseen until someone re-read the pricing page, so now a check
+reads the model list.** `TestActiveModelsHaveOwnEntry` fetches the "Model status" table
+of the deprecations page and fails for every Active model that `caudao init` prices by
+no entry of its own (the ID, or the ID without its `-YYYYMMDD` suffix). Two Active models
+are priced by a family entry on purpose and listed in the test: Sonnet 4.6
+(`claude-sonnet`, $3 / $15) and Haiku 4.5 (`claude-haiku`, $1 / $5). It needs the network,
+so `go test` skips it; the `models` workflow runs it every Monday with
+`CAUDAO_LIVE_MODELS=1`. Measured 2026-12-31 against the live page (18 Active models): the
+v0.6.1 config fails on 8 lines (Opus 5.6, Sonnet 5.6, and the six Fable and Mythos
+models), v0.6.2 on 6, v0.6.3 passes. Mutation pass: the Sonnet 4.6 exemption removed,
+the date-suffix rule removed, and a parser that finds nothing (the test refuses fewer
+than 10 rows) each turn a test red. It proves an entry exists, not that its rates are
+right: the rates are still pinned by hand in `TestExampleConfigIsValid`. GitHub turns
+off a scheduled workflow after 60 days without a commit to the repository.
+
 **`caudao init` over-charged Claude Opus 4.5 to 4.8 3× too.** Opus 4.6, 4.7 and 4.8
 are active and Opus 4.5 is deprecated (retiring 2027-01-22); all four cost $5 / $25
 per MTok and $0.50 for cache hits (pricing and deprecations pages, re-read
