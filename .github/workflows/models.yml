@@ -1,7 +1,8 @@
 name: models
 # Weekly: does caudao init still price every model the Claude API serves by an
-# entry of its own? Red means a model was released (or renamed) since the last
-# re-read of the pricing page. Reads the live model-status page.
+# entry of its own, at the published rates? Red means a model was released (or
+# renamed) or a price changed since the last re-read of the pricing page.
+# Reads the live model-status and pricing pages.
 on:
   schedule: [{ cron: '0 2 * * 1' }]
   workflow_dispatch:
@@ -12,5 +13,5 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with: { go-version: 'stable' }
-      - run: go test -count=1 -run TestActiveModelsHaveOwnEntry -v .
+      - run: go test -count=1 -run 'TestActiveModelsHaveOwnEntry|TestPricesMatchPricingPage' -v .
         env: { CAUDAO_LIVE_MODELS: '1' }

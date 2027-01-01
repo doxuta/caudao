@@ -91,20 +91,7 @@ func TestActiveModelsHaveOwnEntry(t *testing.T) {
 	if os.Getenv("CAUDAO_LIVE_MODELS") != "1" {
 		t.Skip("reads the live model-status page; set CAUDAO_LIVE_MODELS=1")
 	}
-	client := &http.Client{Timeout: 30 * time.Second}
-	resp, err := client.Get(deprecationsURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("%s: %s", deprecationsURL, resp.Status)
-	}
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		t.Fatal(err)
-	}
-	active := activeModels(string(body))
+	active := activeModels(livePage(t, deprecationsURL))
 	// 18 Active rows on 2026-12-31. Far fewer means the table changed shape,
 	// and a check that parses nothing must not pass.
 	if len(active) < 10 {
@@ -118,4 +105,23 @@ func TestActiveModelsHaveOwnEntry(t *testing.T) {
 		t.Errorf("%s is Active but caudao init has no entry of its own for it", m)
 	}
 	t.Logf("%d Active models checked", len(active))
+}
+
+// livePage fetches a docs page for the live checks.
+func livePage(t *testing.T, url string) string {
+	t.Helper()
+	client := &http.Client{Timeout: 30 * time.Second}
+	resp, err := client.Get(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("%s: %s", url, resp.Status)
+	}
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(body)
 }
