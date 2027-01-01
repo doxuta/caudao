@@ -355,8 +355,28 @@ v0.6.1 config fails on 8 lines (Opus 5.6, Sonnet 5.6, and the six Fable and Myth
 models), v0.6.2 on 6, v0.6.3 passes. Mutation pass: the Sonnet 4.6 exemption removed,
 the date-suffix rule removed, and a parser that finds nothing (the test refuses fewer
 than 10 rows) each turn a test red. It proves an entry exists, not that its rates are
-right: the rates are still pinned by hand in `TestExampleConfigIsValid`. GitHub turns
-off a scheduled workflow after 60 days without a commit to the repository.
+right; `TestPricesMatchPricingPage` (below) is the other half. GitHub turns off a
+scheduled workflow after 60 days without a commit to the repository.
+
+**The same workflow now checks the rates against the pricing page.**
+`TestPricesMatchPricingPage` parses the "Model pricing" table (input, 5-minute and
+1-hour cache writes, cache hits, output) and the "Fast mode pricing" table, turns each
+row name into the ID it prices ("Claude Opus 5.6" is `claude-opus-5-6`), and bills a
+million tokens of each kind through the price `init` resolves for that ID, with the
+same `Lookup`, default multipliers and long-prompt and fast tiers a request goes
+through. Every rate that differs from the page is one failing line. Opus 5.6's fast
+row is skipped on purpose: the page says that price applies on Google Cloud, not on
+the Claude API caudao proxies. Measured 2027-01-01 against the live page (24 model
+rows, 5 fast rows): v0.6.3 passes; v0.6.1 fails on 16 lines, among them the two a
+missing entry does not show, Opus 5.6 at $5 / $25 instead of $4 / $20 with $0.50 cache
+hits instead of $0.20, and Sonnet 5.6 cache hits at $0.20 instead of $0.10. Mutation
+pass (5 of 5 red): Sonnet 5.5's cache-hit multiplier dropped, Haiku 5.5's long-prompt
+input lowered, Fable 5.2's fast output lowered, the long-prompt row read as a base row,
+and the Opus 5.6 fast exemption removed. A wrong rate typed into `init` is already
+caught offline by the hand-pinned `TestExampleConfigIsValid`; what only the live check
+catches is the page changing under a correct-looking entry. It reads only the Claude
+API table: Bedrock, Vertex and data-residency prices are not checked, and a model the
+page renames ("Claude Opus 5.6" to something else) is read under the new name.
 
 **`caudao init` over-charged Claude Opus 4.5 to 4.8 3× too.** Opus 4.6, 4.7 and 4.8
 are active and Opus 4.5 is deprecated (retiring 2027-01-22); all four cost $5 / $25
